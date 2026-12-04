@@ -1,10 +1,21 @@
 const $ = (id) => document.getElementById(id);
 const MAX_POSTS = 5;
+
+const VOICE_OPTIONS = [
+  { id: "hoaimy", label: "Nữ Hoài My (Tự nhiên)" },
+  { id: "hoaimy_fast", label: "Nữ Review nhanh (Sôi nổi)" },
+  { id: "hoaimy_soft", label: "Nữ Kể chuyện (Nhẹ nhàng)" },
+  { id: "namminh", label: "Nam Minh (Tự nhiên)" },
+  { id: "namminh_deep", label: "Nam Trầm (Kể chuyện)" },
+  { id: "google_vi", label: "Chị Google (TikTok/Shorts)" }
+];
+
 const state = {
   posts: [],
   voiceMode: "single",
   singleVoice: null,
   voices: Array(MAX_POSTS).fill(null),
+  voiceUrls: Array(MAX_POSTS).fill(null),
   music: Array(MAX_POSTS).fill(null),
   media: Array(MAX_POSTS).fill(null),
   mediaUrls: Array(MAX_POSTS).fill(null),
@@ -18,7 +29,8 @@ const defaultPost = (n) => ({
   likes: "",
   replies: "",
   reposts: "",
-  shares: ""
+  shares: "",
+  voicePreset: n % 2 === 1 ? "hoaimy" : "namminh"
 });
 
 function escapeHtml(value) {
@@ -63,6 +75,53 @@ function preloadMediaElement(file, onReady) {
   }
 }
 
+async function generateAiVoiceForPost(i, btnEl, statusEl) {
+  const post = state.posts[i];
+  const text = String(post?.text || "").trim();
+  if (!text) {
+    statusEl.textContent = "Hãy nhập nội dung Post trước khi tạo giọng.";
+    return;
+  }
+
+  btnEl.disabled = true;
+  const oldLabel = btnEl.textContent;
+  btnEl.textContent = "Đang tạo giọng AI...";
+  statusEl.textContent = "";
+
+  try {
+    const res = await fetch("/api/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text,
+        voice: post.voicePreset || "hoaimy"
+      })
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || `Lỗi máy chủ (${res.status})`);
+    }
+
+    const blob = await res.blob();
+    const file = new File([blob], `ai_voice_post_${i + 1}.mp3`, { type: "audio/mpeg" });
+    if (state.voiceUrls[i]) URL.revokeObjectURL(state.voiceUrls[i]);
+    state.voices[i] = file;
+    state.voiceUrls[i] = URL.createObjectURL(file);
+
+    // Tự động bật chế độ giọng riêng từng Post để video chuyển Post khớp đúng lời đọc
+    state.voiceMode = "multi";
+    if ($("voiceMode")) $("voiceMode").value = "multi";
+    if ($("singleVoiceBox")) $("singleVoiceBox").hidden = true;
+    if ($("multiVoiceBox")) $("multiVoiceBox").hidden = false;
+
+    renderPosts();
+  } catch (error) {
+    statusEl.textContent = error.message || "Không tạo được giọng đọc AI.";
+    btnEl.disabled = false;
+    btnEl.textContent = oldLabel;
+  }
+}
+
 function renderPosts() {
   $("posts").innerHTML = state.posts.map((post, i) => `
     <article class="post-card" data-post="${i}">
@@ -80,16 +139,29 @@ function renderPosts() {
         <input type="file" data-media="${i}" accept="image/*,video/*">
         <div class="media-holder">${state.mediaUrls[i] ? (state.media[i]?.type.startsWith("video/") ? `<video class="media-preview" src="${state.mediaUrls[i]}" controls></video>` : `<img class="media-preview" src="${state.mediaUrls[i]}" alt="Media Post ${i + 1}">`) : ""}</div>
       </div>
+      <div style="margin-top:10px;padding:10px;border:1px solid #e5e7eb;border-radius:12px;background:#f8fafc;">
+        <label style="margin-top:0;">Giọng đọc AI cho Post ${i + 1}</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;">
+          <select data-field="voicePreset" style="flex:1;min-width:170px;">
+            ${VOICE_OPTIONS.map((v) => `<option value="${v.id}" ${post.voicePreset === v.id ? "selected" : ""}>${v.label}</option>`).join("")}
+          </select>
+          <button type="button" class="ai-voice-btn" data-ai-voice="${i}" style="padding:8px 12px;border-radius:10px;border:none;background:#2563eb;color:#fff;font-weight:600;cursor:pointer;">🔊 Tạo giọng bằng AI</button>
+        </div>
+        <div class="ai-voice-status" style="font-size:12px;color:#b91c1c;margin-top:6px;"></div>
+        ${state.voiceUrls[i] ? `<audio controls src="${state.voiceUrls[i]}" style="width:100%;margin-top:8px;height:36px;"></audio>` : ""}
+      </div>
     </article>`).join("");
 
   $("posts").querySelectorAll(".post-card").forEach((card) => {
     const i = Number(card.dataset.post);
     card.querySelectorAll("[data-field]").forEach((el) => {
-      el.addEventListener("input", () => {
+      const eventName = el.tagName === "SELECT" ? "change" : "input";
+      el.addEventListener(eventName, () => {
         state.posts[i][el.dataset.field] = el.value;
-        if (i === 0) drawCard(0, 0);
+        if (i === 0 && el.dataset.field !== "voicePreset") drawCard(0, 0);
       });
     });
+
     const mediaInput = card.querySelector("[data-media]");
     mediaInput.addEventListener("change", () => {
       const file = mediaInput.files?.[0];
@@ -100,15 +172,24 @@ function renderPosts() {
       preloadMediaElement(file, () => drawCard(i, 0));
       renderPosts();
     });
+
+    const aiBtn = card.querySelector("[data-ai-voice]");
+    const aiStatus = card.querySelector(".ai-voice-status");
+    if (aiBtn) {
+      aiBtn.addEventListener("click", () => generateAiVoiceForPost(i, aiBtn, aiStatus));
+    }
   });
 
   $("posts").querySelectorAll(".remove-post").forEach((btn) =>
     btn.addEventListener("click", () => {
       const i = Number(btn.dataset.index);
+      if (state.voiceUrls[i]) URL.revokeObjectURL(state.voiceUrls[i]);
+      if (state.mediaUrls[i]) URL.revokeObjectURL(state.mediaUrls[i]);
       state.posts.splice(i, 1);
       state.media.splice(i, 1);
       state.mediaUrls.splice(i, 1);
       state.voices.splice(i, 1);
+      state.voiceUrls.splice(i, 1);
       state.music.splice(i, 1);
       state.starts.splice(i, 1);
       renderAll();
@@ -123,7 +204,12 @@ function renderAudioInputs() {
     <div class="file-cell"><label>Nhạc Post ${i + 1}</label><input type="file" accept="audio/*" data-music="${i}"></div>`).join("");
   $("voiceFiles").querySelectorAll("[data-voice]").forEach((el) =>
     el.addEventListener("change", () => {
-      state.voices[Number(el.dataset.voice)] = el.files?.[0] || null;
+      const idx = Number(el.dataset.voice);
+      const file = el.files?.[0] || null;
+      if (state.voiceUrls[idx]) URL.revokeObjectURL(state.voiceUrls[idx]);
+      state.voices[idx] = file;
+      state.voiceUrls[idx] = file ? URL.createObjectURL(file) : null;
+      renderPosts();
     })
   );
   $("musicFiles").querySelectorAll("[data-music]").forEach((el) =>
@@ -303,7 +389,6 @@ function drawCard(index, timestamp = 0) {
   ctx.fill();
   ctx.shadowBlur = 0;
 
-  // Avatar & header
   ctx.fillStyle = "#2563eb";
   ctx.beginPath();
   ctx.arc(x + pad + 26, y + pad + 26, 26, 0, Math.PI * 2);
@@ -323,7 +408,6 @@ function drawCard(index, timestamp = 0) {
   ctx.font = "22px system-ui";
   ctx.fillText("Threads", x + pad + 68, y + pad + 52);
 
-  // Post text
   let cursorY = y + pad + headerH + 22;
   ctx.fillStyle = "#111827";
   ctx.font = "28px system-ui";
@@ -336,7 +420,6 @@ function drawCard(index, timestamp = 0) {
     cursorY = y + pad + headerH;
   }
 
-  // Post image/video INSIDE the white card
   if (hasMedia) {
     const mediaX = x + pad;
     const mediaY = cursorY + mediaGap;
@@ -361,7 +444,6 @@ function drawCard(index, timestamp = 0) {
     cursorY = mediaY + mediaH;
   }
 
-  // Footer: Likes, Replies, Reposts, Shares
   const stats = [
     `♡${post.likes ? " " + post.likes.trim() : ""}`,
     `◯${post.replies ? " " + post.replies.trim() : ""}`,
@@ -377,7 +459,6 @@ function drawCard(index, timestamp = 0) {
     statX += ctx.measureText(item).width + 44;
   });
 
-  // Optional bottom caption
   const caption = $("caption").value.trim();
   if (caption) {
     ctx.textAlign = "center";
@@ -486,79 +567,4 @@ async function renderVideo() {
   const now = ctxAudio.currentTime + 0.15;
   if (state.voiceMode === "single" && decodedVoices[0]) {
     const source = ctxAudio.createBufferSource();
-    source.buffer = decodedVoices[0];
-    source.connect(gain);
-    source.start(now);
-  }
-  if (state.voiceMode === "multi") {
-    let start = 0;
-    for (let i = 0; i < state.posts.length; i++) {
-      if (decodedVoices[i]) {
-        const source = ctxAudio.createBufferSource();
-        source.buffer = decodedVoices[i];
-        source.connect(gain);
-        source.start(now + start);
-      }
-      start += decodedVoices[i]?.duration || 5;
-    }
-  }
-  for (let i = 0; i < state.posts.length; i++) {
-    if (!decodedMusic[i]) continue;
-    const source = ctxAudio.createBufferSource();
-    source.buffer = decodedMusic[i];
-    const g = ctxAudio.createGain();
-    g.gain.value = 0.3;
-    source.connect(g);
-    g.connect(gain);
-    const start = timeline.starts[i] || 0;
-    const end = i + 1 < state.posts.length ? timeline.starts[i + 1] : total;
-    if (end > start) {
-      source.start(now + start);
-      source.stop(now + end);
-    }
-  }
-
-  recorder.start();
-  const wallStart = performance.now();
-  await new Promise((resolve) => {
-    function frame() {
-      const t = (performance.now() - wallStart) / 1000;
-      if (t >= total) {
-        drawCard(state.posts.length - 1, total);
-        resolve();
-        return;
-      }
-      const idx = currentPostAt(t, timeline.starts);
-      drawCard(idx, t - (timeline.starts[idx] || 0));
-      requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
-  });
-  recorder.stop();
-  const blob = await finished;
-  ctxAudio.close();
-  return blob;
-}
-
-$("previewBtn").addEventListener("click", () => {
-  const starts = state.posts.map((_, i) => Number(state.starts[i] ?? i * 5));
-  drawCard(currentPostAt(0, starts), 0);
-});
-
-$("exportBtn").addEventListener("click", async () => {
-  $("exportBtn").disabled = true;
-  $("exportStatus").textContent = "Đang dựng video… Giữ trình duyệt mở.";
-  try {
-    const blob = await renderVideo();
-    const url = URL.createObjectURL(blob);
-    $("download").href = url;
-    $("download").hidden = false;
-    $("exportStatus").textContent = `Đã xuất video (${(blob.size / 1024 / 1024).toFixed(1)} MB). Nhấn Tải video đã xuất.`;
-  } catch (error) {
-    $("exportStatus").textContent = error.message || "Không thể xuất video.";
-  } finally {
-    $("exportBtn").disabled = false;
-  }
-});
-
-drawCard(0, 0);
+    source.buffer =
