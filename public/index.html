@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Threads → Video</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="eyebrow">CREATOR TOOL</div>
+      <h1>Threads <span>→</span> Video</h1>
+      <p>Biến bài đăng và bình luận Threads thành video dọc 9:16.</p>
+    </header>
+
+    <section class="panel">
+      <h2>1. Nhập bài đăng Threads</h2>
+      <label for="threadUrl">Dán link Threads</label>
+      <textarea id="threadUrl" rows="2" placeholder="https://www.threads.net/@username/post/..."></textarea>
+      <button id="importBtn" class="secondary">Lấy nội dung từ link</button>
+      <p id="importStatus" class="hint">Có thể nhập tối đa 5 link, mỗi link một lần. Link công khai mới nhập được qua oEmbed của Meta.</p>
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <div><h2>2. Nội dung tối đa 5 Post</h2><p class="hint">Mỗi Post có thể sửa nội dung và thêm media riêng.</p></div>
+        <button id="addPost" class="small">+ Thêm Post</button>
+      </div>
+      <div id="posts"></div>
+    </section>
+
+    <section class="panel">
+      <h2>3. Giọng đọc</h2>
+      <label for="voiceMode">Cách thêm giọng đọc</label>
+      <select id="voiceMode">
+        <option value="single">Một file giọng đọc dài</option>
+        <option value="multi">Tối đa 5 file riêng, mỗi Post một file</option>
+      </select>
+      <div id="singleVoiceBox">
+        <label for="singleVoice">File giọng đọc dài</label>
+        <input id="singleVoice" type="file" accept="audio/*">
+        <p class="hint">Với một file dài, bạn cần đặt thời điểm bắt đầu mỗi Post ở bảng thời gian bên dưới.</p>
+      </div>
+      <div id="multiVoiceBox" hidden>
+        <div id="voiceFiles" class="file-grid"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>4. Nhạc riêng từng Post</h2>
+      <p class="hint">Nhạc chỉ phát trong khoảng thời gian Post tương ứng. Âm lượng nhạc mặc định 30%.</p>
+      <div id="musicFiles" class="file-grid"></div>
+    </section>
+
+    <section class="panel">
+      <h2>5. Thời gian hiển thị</h2>
+      <p class="hint">Mốc Post 1 luôn bắt đầu ở 0 giây. Mốc các Post sau quyết định lúc video chuyển bài.</p>
+      <div id="timings" class="timing-grid"></div>
+      <label for="caption">Chữ tiêu đề dưới video (tuỳ chọn)</label>
+      <input id="caption" type="text" placeholder="Ví dụ: Tin Threads">
+    </section>
+
+    <section class="panel">
+      <h2>6. Xem trước và xuất video</h2>
+      <div class="preview-wrap"><canvas id="preview" width="720" height="1280"></canvas></div>
+      <div class="actions">
+        <button id="previewBtn" class="secondary">Xem trước</button>
+        <button id="exportBtn">Xuất video</button>
+      </div>
+      <p id="exportStatus" class="hint">Video được xuất dạng WebM. Trình duyệt Android cần hỗ trợ MediaRecorder.</p>
+      <a id="download" hidden download="threads-video.webm">Tải video đã xuất</a>
+    </section>
+
+    <footer>Chỉ nhập nội dung công khai hoặc nội dung bạn có quyền sử dụng. Media không lấy được từ Threads có thể tải lên thủ công.</footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+:root{color-scheme:light;--bg:#f4f5f7;--card:#fff;--ink:#171923;--muted:#687080;--line:#e1e4e9;--accent:#2563eb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.shell{max-width:760px;margin:auto;padding:24px 16px 48px}
+header{padding:12px 0 20px}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--accent)}
+h1{font-size:34px;line-height:1.1;margin:8px 0}
+h1 span{color:var(--accent)}
+header p,.hint{color:var(--muted)}
+header p{margin:8px 0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+h2{font-size:19px;margin:0 0 12px}
+label{display:block;font-size:14px;font-weight:650;margin:12px 0 6px}
+textarea,input,select{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+textarea{resize:vertical}
+button{border:0;border-radius:12px;padding:12px 16px;background:var(--accent);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+button.secondary,.small{background:#eef2ff;color:#1e40af}
+.small{padding:8px 12px;font-size:13px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hint{font-size:13px;margin:8px 0}
+.post-card{border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.post-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.post-top strong{font-size:15px}
+.post-card textarea{min-height:92px}
+.file-grid,.timing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.file-cell{border:1px solid var(--line);padding:10px;border-radius:12px;min-width:0}
+.file-cell label{margin-top:0}
+.file-cell input{font-size:12px;padding:8px}
+.media-preview{display:block;max-width:100%;max-height:180px;margin-top:8px;border-radius:10px}
+.actions{display:flex;gap:10px;margin-top:14px}
+.actions button{flex:1}
+.preview-wrap{width:min(100%,300px);margin:auto;background:#111;border-radius:14px;overflow:hidden}
+canvas{display:block;width:100%;height:auto}
+#download{display:block;margin-top:12px;font-weight:700}
+footer{font-size:12px;color:var(--muted);padding:10px 2px}
+[hidden]{display:none!important}
+@media(max-width:520px){.shell{padding:18px 12px 36px}.panel{padding:14px}.file-grid,.timing-grid{grid-template-columns:1fr}.section-head{align-items:flex-start}.actions{flex-direction:column}}
