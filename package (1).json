@@ -1,0 +1,14 @@
+{
+  "name": "threads-video",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node backend/server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "ffmpeg-static": "^5.2.0",
+    "msedge-tts": "^2.1.1"
+  }
+}
